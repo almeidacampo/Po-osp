@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0d1117" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="AquaLog" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="description" content="Registro profissional de poços perfurados" />
+  <title>AquaLog - Registro de Poços</title>
+
+  <!-- PWA Manifest inline -->
+  <link rel="manifest" href="data:application/json,{
+    %22name%22:%22AquaLog%20-%20Registro%20de%20Po%C3%A7os%22,
+    %22short_name%22:%22AquaLog%22,
+    %22description%22:%22Registro%20profissional%20de%20po%C3%A7os%20perfurados%22,
+    %22start_url%22:%22.%22,
+    %22display%22:%22standalone%22,
+    %22background_color%22:%220d1117%22,
+    %22theme_color%22:%2200d4aa%22,
+    %22orientation%22:%22portrait%22,
+    %22icons%22:[{%22src%22:%22data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='32' fill='%230d1117'/%3E%3Ctext x='96' y='130' font-size='100' text-anchor='middle'%3E%E2%9B%8F%EF%B8%8F%3C/text%3E%3C/svg%3E%22,%22sizes%22:%22192x192%22,%22type%22:%22image/svg+xml%22}]
+  }" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface2: #1c2330;
+      --border: #30363d;
+      --accent: #00d4aa;
+      --accent2: #0ea5e9;
+      --gold: #f5a623;
+      --red: #ef4444;
+      --green: #22c55e;
+      --yellow: #eab308;
+      --text: #e6edf3;
+      --muted: #7d8590;
+      --radius: 14px;
+      --radius-sm: 8px;
+    }
+
+    html, body {
+      height: 100%; background: var(--bg); color: var(--text);
+      font-family: 'Sora', sans-serif; overscroll-behavior: none;
+    }
+
+    #app {
+      max-width: 480px; margin: 0 auto; min-height: 100dvh;
+      display: flex; flex-direction: column; position: relative;
+    }
+
+    /* ── HEADER ── */
+    .header {
+      background: linear-gradient(135deg, #0a1628 0%, #0d1f3c 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 18px 12px;
+      position: sticky; top: 0; z-index: 100;
+    }
+    .header-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0; }
+    .logo { display: flex; align-items: center; gap: 10px; }
+    .logo-icon {
+      width: 38px; height: 38px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 10px; display: grid; place-items: center; font-size: 20px;
+    }
+    .logo h1 { font-size: 17px; font-weight: 700; color: var(--accent); letter-spacing: -0.3px; }
+    .logo p { font-size: 11px; color: var(--muted); }
+    .header-count {
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 20px; padding: 4px 12px; font-size: 12px; color: var(--muted);
+    }
+    .header-count span { color: var(--accent); font-weight: 700; }
+
+    /* stats */
+    .stats-bar { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; padding: 10px 0 0; }
+    .stat-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 8px; text-align: center;
+    }
+    .stat-card .val { font-size: 20px; font-weight: 700; color: var(--accent); font-family: 'JetBrains Mono', monospace; }
+    .stat-card .lbl { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+    /* search */
+    .search-row { display: flex; gap: 8px; padding: 10px 0 0; }
+    .search-wrap { flex: 1; position: relative; }
+    .search-wrap input {
+      width: 100%; background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 9px 12px 9px 34px;
+      color: var(--text); font-size: 14px; font-family: 'Sora', sans-serif;
+      outline: none; transition: border-color .2s;
+    }
+    .search-wrap input:focus { border-color: var(--accent); }
+    .search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 14px; pointer-events: none; }
+
+    /* filter pills */
+    .filter-pills { display: flex; gap: 6px; padding: 8px 0 0; overflow-x: auto; }
+    .filter-pills::-webkit-scrollbar { display: none; }
+    .pill {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 20px; padding: 5px 14px; font-size: 12px; cursor: pointer;
+      white-space: nowrap; color: var(--muted); user-select: none;
+      transition: all .2s;
+    }
+    .pill.active { background: var(--accent); border-color: var(--accent); color: #000; font-weight: 600; }
+
+    /* ── PAGES ── */
+    .page { display: none; flex: 1; overflow-y: auto; padding: 12px 18px 90px; }
+    .page.active { display: block; }
+
+    /* ── LISTA ── */
+    .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+    .empty-state .eicon { font-size: 52px; margin-bottom: 12px; }
+    .empty-state h3 { font-size: 16px; color: var(--text); margin-bottom: 6px; }
+    .empty-state p { font-size: 13px; }
+
+    .poco-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px 14px 12px 18px;
+      margin-bottom: 10px; cursor: pointer; position: relative; overflow: hidden;
+      transition: transform .15s, border-color .15s;
+    }
+    .poco-card::before {
+      content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+      background: var(--accent); border-radius: 3px 0 0 3px;
+    }
+    .poco-card.em-perfuracao::before { background: var(--gold); }
+    .poco-card.seco::before { background: var(--red); }
+    .poco-card:active { transform: scale(.98); }
+
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
+    .card-local { font-weight: 600; font-size: 15px; flex: 1; padding-right: 8px; line-height: 1.3; }
+    .card-date { font-size: 11px; color: var(--muted); white-space: nowrap; }
+    .card-meta { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+    .meta-item { font-size: 12px; color: var(--muted); }
+    .meta-item strong { color: var(--text); font-family: 'JetBrains Mono', monospace; font-size: 13px; }
+    .card-footer { display: flex; justify-content: space-between; align-items: center; }
+    .card-badges { display: flex; gap: 6px; flex-wrap: wrap; }
+    .card-actions { display: flex; gap: 6px; }
+    .btn-icon {
+      width: 32px; height: 32px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--surface2); color: var(--muted); cursor: pointer;
+      display: grid; place-items: center; font-size: 14px; transition: all .15s;
+    }
+    .btn-icon:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-icon.danger:hover { border-color: var(--red); color: var(--red); }
+
+    /* badges */
+    .badge { border-radius: 20px; padding: 3px 9px; font-size: 11px; font-weight: 600; display: inline-block; }
+    .badge-green { background: rgba(34,197,94,.15); color: var(--green); border: 1px solid rgba(34,197,94,.3); }
+    .badge-yellow { background: rgba(234,179,8,.15); color: var(--yellow); border: 1px solid rgba(234,179,8,.3); }
+    .badge-red { background: rgba(239,68,68,.15); color: var(--red); border: 1px solid rgba(239,68,68,.3); }
+    .badge-gray { background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+    .badge-blue { background: rgba(14,165,233,.15); color: var(--accent2); border: 1px solid rgba(14,165,233,.3); }
+    .badge-accent { background: rgba(0,212,170,.1); color: var(--accent); border: 1px solid rgba(0,212,170,.3); }
+    .badge-gold { background: rgba(245,166,35,.1); color: var(--gold); border: 1px solid rgba(245,166,35,.3); }
+
+    /* ── FORM ── */
+    .back-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      color: var(--muted); font-size: 13px; background: none; border: none;
+      font-family: 'Sora', sans-serif; cursor: pointer; margin-bottom: 14px; padding: 0;
+    }
+    .back-btn:hover { color: var(--accent); }
+
+    .page-title { font-size: 20px; font-weight: 700; margin-bottom: 3px; }
+    .page-sub { font-size: 13px; color: var(--muted); margin-bottom: 18px; }
+
+    .form-section { margin-bottom: 18px; }
+    .section-label {
+      font-size: 11px; font-weight: 700; color: var(--accent);
+      letter-spacing: 1px; text-transform: uppercase;
+      margin-bottom: 10px; display: flex; align-items: center; gap: 6px;
+    }
+    .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+    .field { margin-bottom: 11px; }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; font-weight: 500; }
+    .field input, .field select, .field textarea {
+      width: 100%; background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 10px 12px;
+      color: var(--text); font-size: 14px; font-family: 'Sora', sans-serif;
+      outline: none; transition: border-color .2s; -webkit-appearance: none; appearance: none;
+    }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); }
+    .field textarea { min-height: 80px; resize: vertical; }
+    .field select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%237d8590' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+    .field select option { background: #1c2330; }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .field-hint { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+    .btn-primary {
+      width: 100%; padding: 14px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border: none; border-radius: var(--radius-sm); color: #000;
+      font-size: 15px; font-weight: 700; cursor: pointer;
+      font-family: 'Sora', sans-serif; transition: opacity .2s; margin-top: 6px;
+    }
+    .btn-primary:active { opacity: .8; }
+    .btn-secondary {
+      width: 100%; padding: 12px; background: transparent;
+      border: 1px solid var(--border); border-radius: var(--radius-sm);
+      color: var(--muted); font-size: 14px; cursor: pointer;
+      font-family: 'Sora', sans-serif; transition: all .2s; margin-top: 8px;
+    }
+
+    /* ── DETALHE ── */
+    .detalhe-header { margin-bottom: 16px; }
+    .detalhe-header h2 { font-size: 21px; font-weight: 700; margin-bottom: 8px; line-height: 1.25; }
+    .detalhe-badges { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .info-block {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 12px;
+    }
+    .info-block.full { grid-column: 1 / -1; }
+    .info-block .key { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    .info-block .val { font-size: 20px; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+    .info-block .unit { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+    .obs-block {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 14px; margin-bottom: 12px;
+    }
+    .obs-block h4 { font-size: 11px; color: var(--accent); font-weight: 700; text-transform: uppercase; letter-spacing: .8px; margin-bottom: 8px; }
+    .obs-block p { font-size: 14px; color: var(--muted); line-height: 1.6; }
+
+    .vazao-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 14px; margin-bottom: 12px;
+    }
+    .vazao-card h4 { font-size: 11px; color: var(--accent); font-weight: 700; text-transform: uppercase; letter-spacing: .8px; margin-bottom: 8px; }
+    .vazao-bar { height: 6px; background: var(--border); border-radius: 3px; margin: 10px 0 6px; overflow: hidden; }
+    .vazao-fill { height: 100%; border-radius: 3px; transition: width .5s ease; }
+    .vazao-text { font-size: 12px; color: var(--muted); }
+
+    .det-actions { display: flex; gap: 10px; margin-top: 4px; }
+    .btn-edit {
+      flex: 1; padding: 13px; background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border: none; border-radius: var(--radius-sm); color: #000;
+      font-size: 14px; font-weight: 700; cursor: pointer; font-family: 'Sora', sans-serif;
+    }
+    .btn-del {
+      flex: 1; padding: 12px; background: transparent;
+      border: 1px solid rgba(239,68,68,.4); border-radius: var(--radius-sm);
+      color: var(--red); font-size: 14px; cursor: pointer; font-family: 'Sora', sans-serif;
+    }
+
+    /* ── BOTTOM NAV ── */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+      width: 100%; max-width: 480px;
+      background: var(--surface); border-top: 1px solid var(--border);
+      display: flex; justify-content: space-around; align-items: center;
+      padding: 10px 0 calc(10px + env(safe-area-inset-bottom, 0px));
+      z-index: 200;
+    }
+    .nav-btn {
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      cursor: pointer; padding: 4px 22px; border: none; background: none;
+      color: var(--muted); font-family: 'Sora', sans-serif; transition: color .2s;
+    }
+    .nav-btn .nicon { font-size: 20px; line-height: 1; }
+    .nav-btn .nlabel { font-size: 10px; font-weight: 500; }
+    .nav-btn.active { color: var(--accent); }
+    .nav-add {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border: none; border-radius: 50%; width: 54px; height: 54px;
+      display: grid; place-items: center; font-size: 28px; cursor: pointer;
+      color: #000; box-shadow: 0 4px 20px rgba(0,212,170,.4);
+      transition: transform .2s; line-height: 1;
+    }
+    .nav-add:active { transform: scale(.9); }
+
+    /* ── TOAST ── */
+    #toast {
+      position: fixed; bottom: 85px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 30px; padding: 10px 20px; font-size: 13px;
+      color: var(--text); z-index: 999; white-space: nowrap;
+      box-shadow: 0 8px 30px rgba(0,0,0,.5);
+      opacity: 0; transition: all .3s; pointer-events: none;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    #toast.success { border-color: var(--accent); color: var(--accent); }
+    #toast.error { border-color: var(--red); color: var(--red); }
+
+    /* ── MODAL CONFIRM ── */
+    .overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,.7);
+      z-index: 500; align-items: flex-end; justify-content: center;
+    }
+    .overlay.show { display: flex; }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius) var(--radius) 0 0;
+      padding: 24px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+      width: 100%; max-width: 480px;
+      animation: slideUp .25s ease;
+    }
+    @keyframes slideUp { from { transform: translateY(40px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    .modal h3 { font-size: 17px; font-weight: 700; margin-bottom: 8px; }
+    .modal p { font-size: 14px; color: var(--muted); margin-bottom: 20px; }
+    .modal-btns { display: flex; gap: 10px; }
+    .modal-btns button { flex: 1; padding: 13px; border-radius: var(--radius-sm); font-size: 14px; font-weight: 600; cursor: pointer; font-family: 'Sora', sans-serif; border: none; }
+    .modal-cancel { background: var(--surface2); color: var(--muted); border: 1px solid var(--border) !important; }
+    .modal-confirm { background: var(--red); color: #fff; }
+
+    /* install banner */
+    #install-banner {
+      display: none; background: linear-gradient(135deg, rgba(0,212,170,.15), rgba(14,165,233,.15));
+      border: 1px solid rgba(0,212,170,.3); border-radius: var(--radius-sm);
+      padding: 12px 14px; margin: 0 18px 10px;
+      flex-direction: column; gap: 8px;
+    }
+    #install-banner.show { display: flex; }
+    #install-banner p { font-size: 13px; color: var(--text); }
+    #install-banner .ibtn { display: flex; gap: 8px; }
+    #install-banner button { padding: 7px 14px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: 'Sora', sans-serif; border: none; }
+    .ibtn-install { background: var(--accent); color: #000; }
+    .ibtn-later { background: var(--surface2); color: var(--muted); }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HEADER -->
+  <div class="header" id="main-header">
+    <div class="header-top">
+      <div class="logo">
+        <div class="logo-icon">⛏️</div>
+        <div>
+          <h1>AquaLog</h1>
+          <p>Registro de Poços</p>
+        </div>
+      </div>
+      <div class="header-count"><span id="total-count">0</span> poço(s)</div>
+    </div>
+
+    <div class="stats-bar" id="stats-bar">
+      <div class="stat-card"><div class="val" id="stat-concluidos">0</div><div class="lbl">Concluídos</div></div>
+      <div class="stat-card"><div class="val" id="stat-obra">0</div><div class="lbl">Em Obra</div></div>
+      <div class="stat-card"><div class="val" id="stat-secos">0</div><div class="lbl">Secos</div></div>
+    </div>
+
+    <div class="search-row" id="search-row">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input id="search-input" type="search" placeholder="Buscar local...">
+      </div>
+    </div>
+
+    <div class="filter-pills" id="filter-pills">
+      <div class="pill active" data-filter="todos">Todos</div>
+      <div class="pill" data-filter="concluido">✓ Concluídos</div>
+      <div class="pill" data-filter="em-perfuracao">⚙ Em Obra</div>
+      <div class="pill" data-filter="seco">✕ Secos</div>
+    </div>
+  </div>
+
+  <!-- INSTALL BANNER -->
+  <div id="install-banner">
+    <p>📲 <strong>Instale o AquaLog</strong> na tela inicial do seu celular!</p>
+    <div class="ibtn">
+      <button class="ibtn-install" id="btn-install">Instalar App</button>
+      <button class="ibtn-later" id="btn-later">Agora não</button>
+    </div>
+  </div>
+
+  <!-- PAGE: LISTA -->
+  <div class="page active" id="page-lista">
+    <div id="list-container"></div>
+  </div>
+
+  <!-- PAGE: FORM -->
+  <div class="page" id="page-form">
+    <button class="back-btn" id="form-back">← Voltar</button>
+    <div class="page-title" id="form-title">Novo Poço</div>
+    <div class="page-sub" id="form-sub">Preencha os dados do poço perfurado.</div>
+
+    <div class="form-section">
+      <div class="section-label">Identificação</div>
+      <div class="field">
+        <label>📍 Local / Nome do Poço *</label>
+        <input id="f-local" type="text" placeholder="Ex: Fazenda Boa Esperança, Sítio do João..." />
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>📅 Data de Perfuração</label>
+          <input id="f-data" type="date" />
+        </div>
+        <div class="field">
+          <label>🔧 Tipo de Poço</label>
+          <select id="f-tipo">
+            <option value="tubular">Tubular</option>
+            <option value="cacimba">Cacimba</option>
+            <option value="semi-artesiano">Semi-artesiano</option>
+            <option value="artesiano">Artesiano</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>📊 Status</label>
+        <select id="f-status">
+          <option value="concluido">✓ Concluído</option>
+          <option value="em-perfuracao">⚙ Em Perfuração</option>
+          <option value="seco">✕ Seco / Sem Água</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="section-label">Localização GPS</div>
+      <div class="field-row">
+        <div class="field">
+          <label>🌐 Latitude</label>
+          <input id="f-lat" type="text" placeholder="-20.1234" inputmode="decimal" />
+        </div>
+        <div class="field">
+          <label>🌐 Longitude</label>
+          <input id="f-lng" type="text" placeholder="-43.5678" inputmode="decimal" />
+        </div>
+      </div>
+      <p class="field-hint">💡 Abra o Google Maps, segure no ponto e copie as coordenadas.</p>
+      <div class="field" style="margin-top:8px">
+        <button class="btn-secondary" id="btn-gps" style="margin:0;padding:10px;font-size:13px">📡 Usar minha localização atual</button>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="section-label">Dados Técnicos</div>
+      <div class="field-row">
+        <div class="field">
+          <label>⬇️ Profundidade (m)</label>
+          <input id="f-prof" type="number" placeholder="Ex: 120" inputmode="decimal" />
+        </div>
+        <div class="field">
+          <label>💧 Vazão (m³/h)</label>
+          <input id="f-vazao" type="number" placeholder="Ex: 3.5" step="0.1" inputmode="decimal" />
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>📏 Nível Estático (m)</label>
+          <input id="f-ne" type="number" placeholder="Ex: 15" inputmode="decimal" />
+        </div>
+        <div class="field">
+          <label>📏 Nível Dinâmico (m)</label>
+          <input id="f-nd" type="number" placeholder="Ex: 35" inputmode="decimal" />
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="section-label">Observações</div>
+      <div class="field">
+        <label>📝 Anotações Livres</label>
+        <textarea id="f-obs" placeholder="Ex: Água com ferrugem, revestimento PVC 6', rocha a partir de 80m, bomba instalada 3cv..."></textarea>
+      </div>
+    </div>
+
+    <button class="btn-primary" id="btn-salvar">✅ Cadastrar Poço</button>
+    <button class="btn-secondary" id="btn-cancelar">Cancelar</button>
+  </div>
+
+  <!-- PAGE: DETALHE -->
+  <div class="page" id="page-detalhe">
+    <button class="back-btn" id="det-back">← Lista de Poços</button>
+    <div class="detalhe-header">
+      <h2 id="det-local"></h2>
+      <div class="detalhe-badges" id="det-badges"></div>
+    </div>
+    <div class="info-grid" id="det-grid"></div>
+    <div id="det-vazao-card"></div>
+    <div id="det-gps-card"></div>
+    <div id="det-obs-card"></div>
+    <div class="det-actions">
+      <button class="btn-edit" id="det-btn-edit">✏️ Editar</button>
+      <button class="btn-del" id="det-btn-del">🗑️ Excluir</button>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <div class="bottom-nav">
+    <button class="nav-btn active" id="nav-lista">
+      <span class="nicon">🏠</span>
+      <span class="nlabel">Início</span>
+    </button>
+    <button class="nav-add" id="nav-add">+</button>
+    <button class="nav-btn" id="nav-novo">
+      <span class="nicon">📋</span>
+      <span class="nlabel">Novo</span>
+    </button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- MODAL CONFIRM -->
+<div class="overlay" id="modal-overlay">
+  <div class="modal">
+    <h3>⚠️ Confirmar exclusão</h3>
+    <p id="modal-msg">Tem certeza que deseja remover este poço? Esta ação não pode ser desfeita.</p>
+    <div class="modal-btns">
+      <button class="modal-cancel" id="modal-cancel">Cancelar</button>
+      <button class="modal-confirm" id="modal-confirm">Sim, excluir</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── STORAGE ──
+const KEY = 'aqualog_v1';
+function load() { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } }
+function save(d) { localStorage.setItem(KEY, JSON.stringify(d)); }
+
+let pocos = load();
+let currentFilter = 'todos';
+let searchTerm = '';
+let editId = null;
+let detalheId = null;
+let toastTimer = null;
+let confirmCallback = null;
+let deferredInstall = null;
+
+// ── TOAST ──
+function showToast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'show ' + type;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = ''; }, 2800);
+}
+
+// ── MODAL ──
+function confirm(msg, cb) {
+  document.getElementById('modal-msg').textContent = msg;
+  document.getElementById('modal-overlay').classList.add('show');
+  confirmCallback = cb;
+}
+document.getElementById('modal-cancel').onclick = () => { document.getElementById('modal-overlay').classList.remove('show'); confirmCallback = null; };
+document.getElementById('modal-confirm').onclick = () => { document.getElementById('modal-overlay').classList.remove('show'); if (confirmCallback) confirmCallback(); confirmCallback = null; };
+document.getElementById('modal-overlay').onclick = e => { if (e.target === e.currentTarget) { e.currentTarget.classList.remove('show'); confirmCallback = null; } };
+
+// ── PAGES ──
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+
+  const hdr = document.getElementById('main-header');
+  const statsBar = document.getElementById('stats-bar');
+  const searchRow = document.getElementById('search-row');
+  const filterPills = document.getElementById('filter-pills');
+  const isLista = id === 'lista';
+
+  statsBar.style.display = isLista ? '' : 'none';
+  searchRow.style.display = isLista ? '' : 'none';
+  filterPills.style.display = isLista ? '' : 'none';
+
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  if (id === 'lista') document.getElementById('nav-lista').classList.add('active');
+  if (id === 'form') document.getElementById('nav-novo').classList.add('active');
+}
+
+// ── STATS ──
+function updateStats() {
+  document.getElementById('total-count').textContent = pocos.length;
+  document.getElementById('stat-concluidos').textContent = pocos.filter(p => p.status === 'concluido').length;
+  document.getElementById('stat-obra').textContent = pocos.filter(p => p.status === 'em-perfuracao').length;
+  document.getElementById('stat-secos').textContent = pocos.filter(p => p.status === 'seco').length;
+}
+
+// ── UTILS ──
+function fmtDate(iso) {
+  if (!iso) return '—';
+  const [y, m, d] = iso.split('-');
+  return `${d}/${m}/${y}`;
+}
+
+function vazaoBadge(v) {
+  const n = parseFloat(v);
+  if (!v || isNaN(n)) return '<span class="badge badge-gray">Vazão N/D</span>';
+  if (n >= 5) return `<span class="badge badge-green">✦ Alta ${n} m³/h</span>`;
+  if (n >= 2) return `<span class="badge badge-yellow">◈ Média ${n} m³/h</span>`;
+  return `<span class="badge badge-red">◇ Baixa ${n} m³/h</span>`;
+}
+
+function statusBadge(s) {
+  if (s === 'concluido') return '<span class="badge badge-accent">✓ Concluído</span>';
+  if (s === 'em-perfuracao') return '<span class="badge badge-gold">⚙ Em Obra</span>';
+  return '<span class="badge badge-red">✕ Seco</span>';
+}
+
+// ── RENDER LISTA ──
+function renderLista() {
+  updateStats();
+  const filtered = pocos.filter(p => {
+    const ms = currentFilter === 'todos' || p.status === currentFilter;
+    const mb = p.local.toLowerCase().includes(searchTerm.toLowerCase());
+    return ms && mb;
+  });
+
+  const c = document.getElementById('list-container');
+  if (filtered.length === 0) {
+    c.innerHTML = `<div class="empty-state">
+      <div class="eicon">🕳️</div>
+      <h3>${searchTerm ? 'Nenhum resultado encontrado' : 'Nenhum poço cadastrado'}</h3>
+      <p>${searchTerm ? 'Tente outro termo de busca.' : 'Toque no + abaixo para cadastrar o primeiro poço.'}</p>
+    </div>`;
+    return;
+  }
+
+  c.innerHTML = filtered.map(p => `
+    <div class="poco-card ${p.status === 'em-perfuracao' ? 'em-perfuracao' : p.status === 'seco' ? 'seco' : ''}"
+         onclick="abrirDetalhe(${p.id})">
+      <div class="card-top">
+        <div class="card-local">${p.local}</div>
+        <div class="card-date">${fmtDate(p.dataPerfuracao)}</div>
+      </div>
+      <div class="card-meta">
+        ${p.profundidade ? `<div class="meta-item">⬇️ <strong>${p.profundidade}m</strong></div>` : ''}
+        ${p.nivelEstatico ? `<div class="meta-item">📏 NE <strong>${p.nivelEstatico}m</strong></div>` : ''}
+        ${p.tipoPoco ? `<div class="meta-item">🔧 <strong>${p.tipoPoco}</strong></div>` : ''}
+      </div>
+      <div class="card-footer">
+        <div class="card-badges">
+          ${statusBadge(p.status)}
+          ${vazaoBadge(p.vazao)}
+        </div>
+        <div class="card-actions" onclick="event.stopPropagation()">
+          <button class="btn-icon" onclick="editarPoco(${p.id})">✏️</button>
+          <button class="btn-icon danger" onclick="excluirPoco(${p.id})">🗑️</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ── FORM ──
+function abrirForm(id = null) {
+  editId = id;
+  const p = id ? pocos.find(x => x.id === id) : null;
+  document.getElementById('form-title').textContent = id ? 'Editar Poço' : 'Novo Poço';
+  document.getElementById('form-sub').textContent = id ? 'Atualize os dados do poço.' : 'Preencha os dados do poço perfurado.';
+  document.getElementById('btn-salvar').textContent = id ? '💾 Salvar Alterações' : '✅ Cadastrar Poço';
+
+  document.getElementById('f-local').value = p?.local || '';
+  document.getElementById('f-data').value = p?.dataPerfuracao || '';
+  document.getElementById('f-tipo').value = p?.tipoPoco || 'tubular';
+  document.getElementById('f-status').value = p?.status || 'concluido';
+  document.getElementById('f-lat').value = p?.latitude || '';
+  document.getElementById('f-lng').value = p?.longitude || '';
+  document.getElementById('f-prof').value = p?.profundidade || '';
+  document.getElementById('f-vazao').value = p?.vazao || '';
+  document.getElementById('f-ne').value = p?.nivelEstatico || '';
+  document.getElementById('f-nd').value = p?.nivelDinamico || '';
+  document.getElementById('f-obs').value = p?.observacoes || '';
+
+  showPage('form');
+  document.getElementById('f-local').focus();
+}
+
+function salvar() {
+  const local = document.getElementById('f-local').value.trim();
+  if (!local) { showToast('Informe o nome do local!', 'error'); document.getElementById('f-local').focus(); return; }
+
+  const dados = {
+    local,
+    dataPerfuracao: document.getElementById('f-data').value,
+    tipoPoco: document.getElementById('f-tipo').value,
+    status: document.getElementById('f-status').value,
+    latitude: document.getElementById('f-lat').value.trim(),
+    longitude: document.getElementById('f-lng').value.trim(),
+    profundidade: document.getElementById('f-prof').value,
+    vazao: document.getElementById('f-vazao').value,
+    nivelEstatico: document.getElementById('f-ne').value,
+    nivelDinamico: document.getElementById('f-nd').value,
+    observacoes: document.getElementById('f-obs').value.trim(),
+  };
+
+  if (editId) {
+    pocos = pocos.map(p => p.id === editId ? { ...dados, id: editId } : p);
+    showToast('Poço atualizado com sucesso!');
+  } else {
+    pocos.unshift({ ...dados, id: Date.now() });
+    showToast('Poço cadastrado com sucesso!');
+  }
+
+  save(pocos);
+  editId = null;
+  renderLista();
+  showPage('lista');
+}
+
+function editarPoco(id) { abrirForm(id); }
+
+function excluirPoco(id) {
+  const p = pocos.find(x => x.id === id);
+  confirm(`Remover o poço "${p?.local}"? Esta ação não pode ser desfeita.`, () => {
+    pocos = pocos.filter(x => x.id !== id);
+    save(pocos);
+    if (detalheId === id) { detalheId = null; showPage('lista'); }
+    renderLista();
+    showToast('Poço removido.');
+  });
+}
+
+// ── DETALHE ──
+function abrirDetalhe(id) {
+  detalheId = id;
+  const p = pocos.find(x => x.id === id);
+  if (!p) return;
+
+  document.getElementById('det-local').textContent = p.local;
+
+  document.getElementById('det-badges').innerHTML = `
+    ${statusBadge(p.status)}
+    <span class="badge badge-blue">🔧 ${p.tipoPoco || 'tubular'}</span>
+    ${p.dataPerfuracao ? `<span class="badge badge-gray">📅 ${fmtDate(p.dataPerfuracao)}</span>` : ''}
+  `;
+
+  document.getElementById('det-grid').innerHTML = `
+    <div class="info-block">
+      <div class="key">⬇️ Profundidade</div>
+      <div class="val">${p.profundidade || '—'}</div>
+      ${p.profundidade ? '<div class="unit">metros</div>' : ''}
+    </div>
+    <div class="info-block">
+      <div class="key">💧 Vazão</div>
+      <div class="val">${p.vazao || '—'}</div>
+      ${p.vazao ? '<div class="unit">m³/hora</div>' : ''}
+    </div>
+    <div class="info-block">
+      <div class="key">📏 Nível Estático</div>
+      <div class="val">${p.nivelEstatico || '—'}</div>
+      ${p.nivelEstatico ? '<div class="unit">metros</div>' : ''}
+    </div>
+    <div class="info-block">
+      <div class="key">📏 Nível Dinâmico</div>
+      <div class="val">${p.nivelDinamico || '—'}</div>
+      ${p.nivelDinamico ? '<div class="unit">metros</div>' : ''}
+    </div>
+  `;
+
+  // vazão card
+  const vn = parseFloat(p.vazao);
+  if (p.vazao && !isNaN(vn)) {
+    const pct = Math.min(100, (vn / 10) * 100);
+    const color = vn >= 5 ? 'var(--green)' : vn >= 2 ? 'var(--yellow)' : 'var(--red)';
+    const desc = vn >= 5 ? 'Excelente produção. Alta capacidade hídrica.' : vn >= 2 ? 'Produção satisfatória. Boa para uso doméstico e pequenas propriedades.' : 'Produção baixa. Adequada para consumo mínimo.';
+    document.getElementById('det-vazao-card').innerHTML = `
+      <div class="vazao-card">
+        <h4>Classificação de Vazão</h4>
+        ${vazaoBadge(p.vazao)}
+        <div class="vazao-bar"><div class="vazao-fill" style="width:${pct}%;background:${color}"></div></div>
+        <div class="vazao-text">${desc}</div>
+      </div>`;
+  } else {
+    document.getElementById('det-vazao-card').innerHTML = '';
+  }
+
+  // GPS card
+  if (p.latitude || p.longitude) {
+    const mapsUrl = p.latitude && p.longitude ? `https://www.google.com/maps?q=${p.latitude},${p.longitude}` : '';
+    document.getElementById('det-gps-card').innerHTML = `
+      <div class="obs-block">
+        <h4>🌐 Coordenadas GPS</h4>
+        <p style="font-family:'JetBrains Mono',monospace;font-size:13px;line-height:1.8">
+          ${p.latitude ? `Lat: ${p.latitude}<br>` : ''}
+          ${p.longitude ? `Lon: ${p.longitude}` : ''}
+        </p>
+        ${mapsUrl ? `<a href="${mapsUrl}" target="_blank" style="display:inline-block;margin-top:8px;font-size:12px;color:var(--accent2)">🗺️ Abrir no Google Maps →</a>` : ''}
+      </div>`;
+  } else {
+    document.getElementById('det-gps-card').innerHTML = '';
+  }
+
+  // obs card
+  if (p.observacoes) {
+    document.getElementById('det-obs-card').innerHTML = `
+      <div class="obs-block"><h4>📝 Observações</h4><p>${p.observacoes.replace(/\n/g,'<br>')}</p></div>`;
+  } else {
+    document.getElementById('det-obs-card').innerHTML = '';
+  }
+
+  showPage('detalhe');
+}
+
+// ── GPS ──
+document.getElementById('btn-gps').onclick = () => {
+  if (!navigator.geolocation) { showToast('GPS não disponível neste dispositivo.', 'error'); return; }
+  document.getElementById('btn-gps').textContent = '📡 Obtendo localização...';
+  navigator.geolocation.getCurrentPosition(pos => {
+    document.getElementById('f-lat').value = pos.coords.latitude.toFixed(6);
+    document.getElementById('f-lng').value = pos.coords.longitude.toFixed(6);
+    document.getElementById('btn-gps').textContent = '✅ Localização obtida!';
+    setTimeout(() => document.getElementById('btn-gps').textContent = '📡 Usar minha localização atual', 2000);
+  }, () => {
+    showToast('Não foi possível obter a localização.', 'error');
+    document.getElementById('btn-gps').textContent = '📡 Usar minha localização atual';
+  });
+};
+
+// ── EVENTS ──
+document.getElementById('btn-salvar').onclick = salvar;
+document.getElementById('btn-cancelar').onclick = () => { editId = null; showPage('lista'); };
+document.getElementById('form-back').onclick = () => { editId = null; showPage('lista'); };
+document.getElementById('det-back').onclick = () => showPage('lista');
+document.getElementById('det-btn-edit').onclick = () => editarPoco(detalheId);
+document.getElementById('det-btn-del').onclick = () => excluirPoco(detalheId);
+document.getElementById('nav-lista').onclick = () => { showPage('lista'); renderLista(); };
+document.getElementById('nav-novo').onclick = () => abrirForm();
+document.getElementById('nav-add').onclick = () => abrirForm();
+
+document.getElementById('search-input').oninput = e => { searchTerm = e.target.value; renderLista(); };
+
+document.querySelectorAll('.pill').forEach(pill => {
+  pill.onclick = () => {
+    document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+    pill.classList.add('active');
+    currentFilter = pill.dataset.filter;
+    renderLista();
+  };
+});
+
+// Enter no form salva
+document.querySelectorAll('#page-form input').forEach(inp => {
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') salvar(); });
+});
+
+// ── PWA INSTALL ──
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredInstall = e;
+  if (!localStorage.getItem('install_dismissed')) {
+    document.getElementById('install-banner').classList.add('show');
+  }
+});
+
+document.getElementById('btn-install').onclick = async () => {
+  if (!deferredInstall) return;
+  deferredInstall.prompt();
+  const { outcome } = await deferredInstall.userChoice;
+  document.getElementById('install-banner').classList.remove('show');
+  deferredInstall = null;
+  if (outcome === 'accepted') showToast('App instalado com sucesso! 🎉');
+};
+
+document.getElementById('btn-later').onclick = () => {
+  document.getElementById('install-banner').classList.remove('show');
+  localStorage.setItem('install_dismissed', '1');
+};
+
+window.addEventListener('appinstalled', () => {
+  document.getElementById('install-banner').classList.remove('show');
+  showToast('AquaLog instalado! 🎉');
+});
+
+// ── SERVICE WORKER ──
+if ('serviceWorker' in navigator) {
+  const swCode = `
+    const CACHE = 'aqualog-v1';
+    self.addEventListener('install', e => {
+      e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './index.html'])));
+      self.skipWaiting();
+    });
+    self.addEventListener('activate', e => { e.waitUntil(self.clients.claim()); });
+    self.addEventListener('fetch', e => {
+      e.respondWith(
+        caches.match(e.request).then(r => r || fetch(e.request).catch(() => caches.match('./index.html')))
+      );
+    });
+  `;
+  const blob = new Blob([swCode], { type: 'application/javascript' });
+  const swUrl = URL.createObjectURL(blob);
+  navigator.serviceWorker.register(swUrl).catch(() => {});
+}
+
+// ── INIT ──
+renderLista();
+showPage('lista');
+</script>
+</body>
+</html>
